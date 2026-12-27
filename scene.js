@@ -132,7 +132,7 @@ export class Sculpture {
   this.setAuto(false);this.setMode(mode);const from=this.camera.position.clone(),origin=this.controls.target.clone();this.tween={from,origin,target,position,start:performance.now()};
   if(!this.motion){this.controls.target.copy(target);this.camera.position.copy(position);this.tween=null;this.protectCamera();this.controls.update()}
  }
- reset(){if(!this.renderer||!this.plan)return;this.calculateDistance();this.animateTo(this.look.clone(),this.look.clone().add(V(.68,.28,1).normalize().multiplyScalar(this.baseDistance)),'panorama')}
+ reset(){if(!this.renderer||!this.plan)return;this.calculateDistance();const center=this.look.clone();center.y-=.55*Math.min(1,this.camera.aspect);this.animateTo(center,center.clone().add(V(.68,.28,1).normalize().multiplyScalar(this.baseDistance)),'panorama')}
  focusRow(row,mode='shelf',book=null){
   if(!row)return;const p=book?.userData.p,face=row.face,a=face*Math.PI/2;const local=p?[p.x,p.y,p.z]:[row.items.length?(-SHELF.clearWidth/2+row.used/2):0,row.y+.37,SHELF.front-.12];
   const target=this.local(local,face).add(V(0,this.root.position.y,0)),normal=V(0,.07,1).applyAxisAngle(Y,a).normalize();const distance=mode==='book'?this.baseDistance/6:Math.max(this.baseDistance/3,3.9);this.animateTo(target,target.clone().addScaledVector(normal,distance),mode)

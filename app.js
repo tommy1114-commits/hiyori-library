@@ -23,12 +23,53 @@ function focusShelf(s){page=0;render()}
 function thumb(b,cls){const box=document.createElement('div');box.className=cls;box.style.background= /^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#62786d';const txt=document.createElement('span');txt.textContent=b.title.slice(0,14);box.append(txt);if(imageUrl(b.cover)){const img=new Image();img.loading='lazy';img.alt=b.title;img.src=imageUrl(b.cover);img.onload=()=>txt.remove();img.onerror=()=>img.remove();box.append(img)}return box}
 const displayLabels={front:'封面朝外',spine:'書脊朝外',stack:'水平放置'};
 function updatePresentation(b){$('detailPresentation').value=['front','spine','stack'].includes(b.presentation)?b.presentation:'auto';const mode=layoutPlan?.placements.find(p=>p.book.id===b.id)?.mode||'spine';$('presentationStatus').textContent='目前：'+displayLabels[mode]+' · 變更後自動儲存';}
+const drawer=$('drawer');
+let panel=null;
+function setPanel(next){
+ panel=next;
+ drawer.hidden=!next;
+ drawer.classList.toggle('reading',next==='detail');
+ $('tools').hidden=!!next;
+ $('drawerHead').hidden=next==='detail';
+ $('panelName').textContent=next==='view'?'視角與分類':'我的藏書';
+ for(const [name,trigger] of [['library','openLibrary'],['view','openView']]){
+  $(name+'Panel').hidden=next!==name;
+  $(trigger).setAttribute('aria-expanded',String(next===name));
+ }
+ if(next)$(next==='detail'?'detailClose':'dismiss').focus({preventScroll:true});
+}
+function dismissPanel(){
+ const previous=panel;
+ if(selectedBook)closeDetail();
+ setPanel(null);
+ $(previous==='view'?'openView':previous==='library'?'openLibrary':'viewport').focus({preventScroll:true});
+}
+$('openLibrary').onclick=()=>setPanel('library');
+$('openView').onclick=()=>setPanel('view');
+$('dismiss').onclick=dismissPanel;
+$('toList').onclick=()=>{closeDetail();setPanel('library')};
+$('focusSelected').onclick=()=>{
+ const id=selectedBook?.id;
+ dismissPanel();
+ if(id)scene?.focusBook(id);
+};
+$('viewport').addEventListener('pointerdown',()=>{if(panel)dismissPanel()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]'))dismissPanel();
+});
+$('viewPanel').addEventListener('click',e=>{
+ if(e.target.closest('[data-view],#zoneNav button,#fit'))dismissPanel();
+});
 function showDetail(b,focus=true){
+ if($('bookOptions').dataset.book!==String(b.id)){
+  $('bookOptions').open=false;
+  $('bookOptions').dataset.book=b.id;
+ }
  updatePresentation(b);
  selectedBook=b;scene?.select(b.id,focus);$('detailTitle').textContent=b.title;$('detailAuthor').textContent=(b.author||'作者未提供')+(b.sourceStatus?' · '+b.sourceStatus:'');$('detailShelf').textContent=b.shelf;$('detailEdition').textContent=[b.isbn?'ISBN '+b.isbn:'',b.edition,b.coverSource||b.coverCandidate?.coverSource||'封面未匯入',coverState(b)==='pending'?'待確認版本':''].filter(Boolean).join(' · ');$('favorite').textContent=b.favorite?'★ 已喜愛':'☆ 喜愛';$('favorite').setAttribute('aria-pressed',String(!!b.favorite));
- const dc=$('detailCover');dc.replaceChildren();dc.style.background=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#62786d';const tb=thumb(b,'thumb');tb.style.width='100%';tb.style.height='100%';tb.style.fontSize='13px';dc.append(tb);const link=safeUrl(b.url);$('detailRead').hidden=!link;if(link)$('detailRead').href=link;$('detail').hidden=false;let same=data.books.filter(x=>x.shelf===b.shelf),idx=same.findIndex(x=>x.id===b.id);$('moveUp').disabled=idx<=0;$('moveDown').disabled=idx>=same.length-1; if(matchMedia('(max-width:720px)').matches)$('detail').scrollTop=0;
+ const dc=$('detailCover');dc.replaceChildren();dc.style.background=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#62786d';const tb=thumb(b,'thumb');tb.style.width='100%';tb.style.height='100%';tb.style.fontSize='13px';dc.append(tb);const link=safeUrl(b.url);$('detailRead').hidden=!link;if(link)$('detailRead').href=link;$('detail').hidden=false;if(panel!=='detail'){setPanel('detail');$('detail').scrollTop=0;}let same=data.books.filter(x=>x.shelf===b.shelf),idx=same.findIndex(x=>x.id===b.id);$('moveUp').disabled=idx<=0;$('moveDown').disabled=idx>=same.length-1; if(matchMedia('(max-width:720px)').matches)$('detail').scrollTop=0;
 }
-function closeDetail(immediate=false){selectedBook=null;$('detail').hidden=true;scene?.resetSelection(immediate)}
+function closeDetail(immediate=false){selectedBook=null;$('detail').hidden=true;if(panel==='detail')setPanel(null);scene?.resetSelection(immediate)}
 function bookKey(b){if(b.googleBookId)return 'g:'+b.googleBookId;try{const u=new URL(b.url);if(/(^|\.)google\./.test(u.hostname)&&u.searchParams.get('id'))return 'g:'+u.searchParams.get('id');return 'u:'+u.href}catch{return 'id:'+b.id}}
 function merge(incoming){const seen=new Set(data.books.map(bookKey));let n=0;for(const b of incoming.books){let key=bookKey(b);if(seen.has(key))continue;seen.add(key);if(!data.shelves.includes(b.shelf))data.shelves.push(b.shelf);data.books.push({...b,id:data.books.some(x=>x.id===b.id)?uid():b.id||uid()});n++}for(const s of incoming.shelves)if(!data.shelves.includes(s))data.shelves.push(s);hydrateCovers(data.books,window.HIYORI_CANDIDATES,window.HIYORI_CACHE);return n}
 function render(rotate=false){
@@ -65,7 +106,7 @@ $('deleteBook').onclick=()=>{if(confirm('移除這本書？')){data.books=data.b
 $('close').onclick=()=>$('modal').close();$('add').onclick=()=>openBook();$('search').oninput=()=>{page=0;render()};$('tabs').onchange=()=>{active=$('tabs').value;page=0;render(true)};$('sort').onchange=()=>{sort=$('sort').value;page=0;render(true)};$('newShelf').onclick=()=>{openManager();editShelf()};$('management').onclick=openManager;$('managerClose').onclick=()=>$('manager').close();$('manageShelf').onclick=()=>editShelf();
 $('detailPresentation').onchange=()=>{const b=selectedBook;if(!b)return;const old=b.presentation;b.presentation=$('detailPresentation').value;if(!save()){if(old===undefined)delete b.presentation;else b.presentation=old;updatePresentation(b);return}render();showDetail(b,true);};
 $('detailRead').onclick=()=>rememberReading(selectedBook);$('readLink').onclick=()=>rememberReading(data.books.find(b=>b.id===edit));$('moveUp').onclick=()=>moveSelected(-1);$('moveDown').onclick=()=>moveSelected(1);
-$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};$('detailClose').onclick=()=>closeDetail();$('detailEdit').onclick=()=>{let b=selectedBook;closeDetail();if(b)openBook(b)};$('turn').onclick=()=>{if(scene?.motion)scene.setAuto(!scene.auto);else if(scene){scene.setMotion(true);$('motion').setAttribute('aria-pressed','true');scene.setAuto(true)}};$('motion').onclick=()=>{if(!scene)return;scene.setMotion(!scene.motion);$('motion').setAttribute('aria-pressed',String(scene.motion))};$('fit').onclick=()=>{closeDetail(true);scene?.reset()};$('zoomIn').onclick=()=>scene?.zoom(.85);$('zoomOut').onclick=()=>scene?.zoom(1.18);
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};$('detailClose').onclick=dismissPanel;$('detailEdit').onclick=()=>{let b=selectedBook;closeDetail();if(b)openBook(b)};$('turn').onclick=()=>{if(scene?.motion)scene.setAuto(!scene.auto);else if(scene){scene.setMotion(true);$('motion').setAttribute('aria-pressed','true');scene.setAuto(true)}};$('motion').onclick=()=>{if(!scene)return;scene.setMotion(!scene.motion);$('motion').setAttribute('aria-pressed',String(scene.motion))};$('fit').onclick=()=>{closeDetail(true);scene?.reset()};$('zoomIn').onclick=()=>scene?.zoom(.85);$('zoomOut').onclick=()=>scene?.zoom(1.18);
 $('clearDemo').onclick=()=>{if(confirm('移除所有示範書籍，保留自己新增的書籍？')){data.books=data.books.filter(b=>!b.demo);save();render()}};
 $('seed').onclick=()=>{if(confirm('加入先前擷取的 168 本 Google 圖書？已有的書與分類會完整保留。')){const n=merge(initial);save();render();alert('已新增 '+n+' 本書。')}};
 $('backup').onclick=()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(createBackup(data,recent,savedRows),null,2)],{type:'application/json'}));a.href=url;a.download='hiyori-bookshelf.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};

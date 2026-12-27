@@ -27,3 +27,68 @@ dialog{width:min(650px,calc(100% - 24px));max-height:90dvh;overflow:auto;backgro
 .detail-presentation label{font-size:13px;font-weight:650;color:#242628}
 .detail-presentation select{width:100%;min-height:38px;font-size:14px;background:#f6f7f4;border:1px solid #b7bcbc;padding:6px 10px}
 .detail-presentation small{font-size:12px;color:#5f6869;line-height:1.4}
+
+/* Full-screen gallery and floating tools */
+body{overflow:hidden}
+main>.gallery{position:fixed;inset:0;height:auto}
+#stats{position:fixed;top:0;left:0;max-width:65%;z-index:1}
+#tools,#drawer{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:#fcfcfaf5;border:1px solid #2426281f;box-shadow:0 4px 20px #24262812;z-index:2}
+#tools{display:flex;border-radius:14px;padding:2px;align-items:center}
+#tools button,#dismiss{display:grid;place-items:center;width:44px;height:44px;background:none;border:0;border-radius:11px;color:var(--ink);font-size:25px}
+#tools button:hover,#dismiss:hover{background:#e7e8e5}
+#tools svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#drawer{width:min(390px,calc(100% - 32px));bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--bg);box-shadow:0 8px 40px #24262824}
+#drawerHead,.detail-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 6px 18px;background:var(--white);border-bottom:1px solid var(--line)}
+#libraryPanel,#viewPanel{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin}
+#libraryPanel{display:flex;flex-direction:column}
+#drawer .module{border:0;border-radius:0;box-shadow:none}
+#drawer .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;padding:12px;gap:12px}
+#drawer .brand{gap:6px}
+#drawer .brand b{font-size:17px}
+#drawer .brand small{font-size:8px}
+#drawer .mark{width:32px;height:32px;gap:2px}
+#drawer nav .key{padding:7px;font-size:13px}
+#drawer .library-meter{order:3;width:100%;min-width:0;justify-content:space-between;gap:6px}
+#drawer .library-meter strong{font-size:19px}
+#drawer .catalog{height:auto;max-height:none;min-height:440px;flex:1 0 auto}
+#drawer .book-list{flex:1 1 0;min-height:160px}
+#drawer .console{grid-template-columns:1.15fr 1fr;min-height:0}
+#drawer .console-block{min-height:100px;padding:6px;gap:6px}
+#drawer .dial-face{width:58px;height:58px}
+#drawer .zoom-panel,#drawer .toggle-key{flex-direction:column}
+#drawer .switch-panel{flex-direction:row;grid-column:1}
+#drawer .toggle-key{flex:1;font-size:12px;padding:8px 3px}
+#drawer .zone-nav,#drawer .camera-modes{flex-wrap:wrap;gap:6px;padding:12px}
+#drawer .camera-modes .key{flex:1}
+#drawer .gallery-tip{position:static;padding:16px;line-height:1.9;font-size:13px}
+#drawer .detail{position:static;animation:none;border:0;padding:0 16px 20px;overscroll-behavior:contain}
+#drawer .detail>*{flex-shrink:0}
+.detail-bar{position:sticky;top:0;margin:0 -16px;z-index:1;padding:10px 14px}
+#drawer .detail-bar button{min-height:36px}
+@media(max-width:620px){
+ #drawer{top:max(8px,env(safe-area-inset-top));right:8px;width:calc(100% - 16px);bottom:max(8px,env(safe-area-inset-bottom))}
+ #drawer.reading{top:auto;max-height:68dvh}
+ #drawer .detail-cover{width:85px;height:120px;margin:6px auto}
+ #drawer .detail h2{font-size:18px}
+ #drawer .library-meter>div{gap:5px}
+}
+@media(max-width:355px){#drawer .console{grid-template-columns:1fr}}
+#focusSelected{grid-column:1/-1}
+#drawer .detail{min-height:0;max-height:none;box-shadow:none}
+@media(max-width:720px){
+ #drawer.reading{top:auto;max-height:62dvh}
+ #drawer:has(#viewPanel:not([hidden])){top:auto;max-height:65dvh}
+ #viewPanel .zone-nav{flex-wrap:nowrap}
+ #viewPanel .console-block{min-height:76px}
+ #viewPanel .gallery-tip{padding:10px 14px;font-size:12px}
+}
+#bookOptions{grid-column:1/-1;border-top:1px solid var(--line)}
+#bookOptions summary{cursor:pointer;padding:14px 2px;font-weight:600;font-size:14px}
+#bookOptions[open]>*+*{margin:0 0 10px}
+#bookOptions .edit-button{width:100%}
+#detailRead,#focusSelected{min-height:42px;margin:0}
+@media(max-width:720px){
+ #drawer .detail{padding-bottom:4px}
+ #drawer .detail-cover{width:76px;height:106px;margin:0 auto}
+ #drawer .detail h2{font-size:17px}
+}
